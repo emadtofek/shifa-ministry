@@ -55,11 +55,23 @@ html, body, [class*="css"], button, input, textarea {
 .stApp {
     background: var(--bg);
     color: var(--text);
+    text-align: right;
+}
+
+/* الحفاظ على ترتيب عناصر Streamlit الأصلي */
+[data-testid="stAppViewContainer"] {
+    direction: ltr;
+}
+
+/* جعل محتوى الصفحة عربياً */
+[data-testid="stMain"],
+[data-testid="stMainBlockContainer"] {
     direction: rtl;
     text-align: right;
 }
 
-[data-testid="stAppViewContainer"] {
+/* اتجاه القائمة الجانبية */
+section[data-testid="stSidebar"] {
     direction: rtl;
 }
 
