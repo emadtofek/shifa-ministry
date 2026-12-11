@@ -5,7 +5,7 @@ from supabase import create_client
 URL = os.getenv("SUPABASE_URL", "https://hzzqcwijjcakzsqobnva.supabase.co")
 KEY = os.getenv("SUPABASE_KEY", "sb_publishable_9Tvtu5UKqeK94DI4BnNOJg_TS3hqR7x")
 
-st.set_page_config(page_title="شفاء - لوحة الوزارة", page_icon="🏥", layout="wide")
+st.set_page_config(page_title="شفاء - لوحة الوزارة", page_icon="🏥", layout="wide", initial_sidebar_state="collapsed")
 st.markdown("<style>.stApp{direction:rtl;text-align:right}</style>", unsafe_allow_html=True)
 
 TYPE_AR = {"government": "حكومي", "private": "خاص"}
@@ -174,7 +174,7 @@ def doctors_tab(c):
 def staff_tab(c):
     hs = c.table("hospitals").select("id,name_ar").order("name_ar").execute().data
     st.subheader("الموظفون الحاليون")
-    staff = c.table("profiles").select("full_name,hospitals(name_ar)").eq("role", "hospital_staff").execute().data
+    staff = c.table("profiles").select("full_name,hospitals!hospital_id(name_ar)").eq("role", "hospital_staff").execute().data
     if staff:
         st.dataframe([{"الموظف": s["full_name"], "المستشفى": (s.get("hospitals") or {}).get("name_ar")}
                       for s in staff], use_container_width=True)
@@ -202,26 +202,33 @@ def staff_tab(c):
 
 
 # ---------------- التشغيل ----------------
+def safe(fn, *args):
+    try:
+        fn(*args)
+    except Exception as e:
+        st.error(f"خطأ: {type(e).__name__}: {getattr(e, 'message', '') or e.args}")
+
+
 def main_view():
     c = client()
-    st.sidebar.title("🏥 شفاء")
-    st.sidebar.write("مدير وزارة الصحة")
-    if st.sidebar.button("تسجيل الخروج"):
+    top1, top2 = st.columns([4, 1])
+    top1.title("🏥 شفاء — وزارة الصحة")
+    if top2.button("تسجيل الخروج"):
         c.auth.sign_out()
         st.session_state.clear()
         st.rerun()
     if "flash" in st.session_state:
         st.success(st.session_state.pop("flash"))
     govs = {g["name_ar"]: g["id"] for g in c.table("governorates").select("*").order("id").execute().data}
-    t1, t2, t3, t4 = st.tabs(["🏥 المستشفيات", "🩺 العيادات", "👨‍⚕️ الأطباء", "👤 موظفو المستشفيات"])
+    t1, t2, t3, t4 = st.tabs(["🏥 المستشفيات", "🩺 العيادات", "👨‍⚕️ الأطباء", "👤 الموظفون"])
     with t1:
-        hospitals_tab(c, govs)
+        safe(hospitals_tab, c, govs)
     with t2:
-        clinics_tab(c)
+        safe(clinics_tab, c)
     with t3:
-        doctors_tab(c)
+        safe(doctors_tab, c)
     with t4:
-        staff_tab(c)
+        safe(staff_tab, c)
 
 
 if st.session_state.get("logged"):
